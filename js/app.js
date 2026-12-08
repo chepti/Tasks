@@ -1562,8 +1562,8 @@ function openCourse(id, tab = 'syl', opts = {}) {
   lastCourseOpts = opts;
   const c = courseById(id);
   if (!c) { toast('ההשתלמות לא נמצאה'); return; }
-  const TABS = [['syl', 'graduationCap', 'סילבוס'], ['asg', 'fileText', 'מטלה ומחוון'], ['wel', 'mail', 'מייל ברוכים הבאים']];
-  const body = tab === 'asg' ? courseAssignmentHtml(c) : tab === 'wel' ? courseWelcomeHtml(c) : courseSyllabusHtml(c, opts);
+  const TABS = [['syl', 'graduationCap', 'סילבוס'], ['asg', 'fileText', 'מטלה ומחוון'], ['wel', 'mail', 'מייל ברוכים הבאים'], ['wa', 'messageCircle', 'תיאור לקבוצת הווצפ']];
+  const body = tab === 'asg' ? courseAssignmentHtml(c) : tab === 'wel' ? courseWelcomeHtml(c) : tab === 'wa' ? courseWhatsappHtml(c) : courseSyllabusHtml(c, opts);
   openModal(`
     <div class="course-head">
       <div class="course-head-main">
@@ -1584,6 +1584,7 @@ function openCourse(id, tab = 'syl', opts = {}) {
   $$('#modal [data-cm-tab]').forEach(b => b.onclick = () => openCourse(id, b.dataset.cmTab, opts));
   if (tab === 'asg') bindCourseAssignment(c);
   else if (tab === 'wel') bindCourseWelcome(c);
+  else if (tab === 'wa') bindCourseWhatsapp(c);
   else bindCourseSyllabus(c);
 }
 
@@ -1868,6 +1869,39 @@ function bindCourseWelcome(c) {
   };
 }
 
+/* ---- תיאור לקבוצת הווצפ: נבנה מאותם שדות, מתאים לשדה "תיאור הקבוצה" בוואטסאפ ---- */
+function buildWhatsappDesc(c) {
+  const first = courseSessions(c).filter(s => s.date).sort((a, b) => a.date.localeCompare(b.date))[0];
+  const when = first
+    ? `${shortDate(first.date)} יום ${DAY_NAMES[new Date(first.date + 'T12:00:00').getDay()]}${first.from ? ' בשעה ' + first.from : ''}`
+    : '';
+  const L = [c.name];
+  if (c.number) L.push(`מס' השתלמות ${c.number}`);
+  if (when) L.push(`תחילת המפגשים: ${when}`);
+  L.push('');
+  if (c.meet_url) L.push(`קישור למפגשים: ${c.meet_url}`);
+  if (c.classroom_url) L.push(`קלאסרום (הקלטות, הודעות ומצגות): ${c.classroom_url}`);
+  if (c.group_url) L.push(`חומר פתוח, להגשת תוצרים ולהקלטות: ${c.group_url}`);
+  if (c.syllabus_url) L.push(`סילבוס ולוח מפגשים: ${c.syllabus_url}`);
+  return L.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+function courseWhatsappHtml(c) {
+  return `
+    <p class="course-summary">תיאור לשדה "תיאור הקבוצה" בוואטסאפ, נבנה מהשדות של ההשתלמות (קישור למפגשים, חומר פתוח וכו'). אפשר לערוך אותו חופשית לפני ההעתקה.</p>
+    <textarea id="cwa-text" class="welcome-text" rows="8">${esc(buildWhatsappDesc(c))}</textarea>
+    <div class="welcome-actions">
+      <button type="button" class="btn btn-primary" id="cwa-copy">${ic('copy', 15)} העתקת התיאור</button>
+      <button type="button" class="btn btn-ghost" id="cwa-rebuild" title="לבנות מחדש מהשדות">${ic('refresh', 15)} בנייה מחדש</button>
+    </div>`;
+}
+function bindCourseWhatsapp(c) {
+  const ta = $('#cwa-text');
+  const grow = () => { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight + 2, 420) + 'px'; };
+  grow(); ta.oninput = grow;
+  $('#cwa-copy').onclick = () => copyText(ta.value, 'התיאור הועתק');
+  $('#cwa-rebuild').onclick = () => { ta.value = buildWhatsappDesc(c); grow(); toast('התיאור נבנה מחדש'); };
+}
+
 /* ---- רשימת ההשתלמויות ---- */
 function openCoursesList() {
   const list = coursesList().slice().sort((a, b) => (courseFirstDate(a) || '9999').localeCompare(courseFirstDate(b) || '9999'));
@@ -2101,7 +2135,7 @@ function openCourseEditor(id) {
 
 /* שלושת כפתורי ההשתלמות — מופיעים בכרטיס ובגיליון ההדרכה כשיש שיוך */
 function courseButtons(c, { cls = 'pill-toggle small', date = '' } = {}) {
-  return [['syl', 'graduationCap', 'סילבוס'], ['asg', 'fileText', 'מטלה ומחוון'], ['wel', 'mail', 'ברוכים הבאים']]
+  return [['syl', 'graduationCap', 'סילבוס'], ['asg', 'fileText', 'מטלה ומחוון'], ['wel', 'mail', 'ברוכים הבאים'], ['wa', 'messageCircle', 'תיאור לווצפ']]
     .map(([k, i, l]) => `<button type="button" class="${cls}" data-course-open="${k}" data-course="${c.id}" data-cdate="${esc(date)}" title="${esc(c.name)}">${ic(i, 13)} ${l}</button>`).join('');
 }
 
