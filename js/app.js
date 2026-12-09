@@ -1633,6 +1633,16 @@ function openCourse(id, tab = 'ov', opts = {}) {
   lastCourseOpts = opts;
   const c = courseById(id);
   if (!c) { toast('ההשתלמות לא נמצאה'); return; }
+  // "עמוד ההשתלמות" = טופס ההדרכה המלא (אם יש): נפתח ישירות, ומשויך להשתלמות כדי שכל הכפתורים והמפגשים יהיו בו
+  if (tab === 'ov') {
+    const lt = legacyTrainingFor(c);
+    if (lt) {
+      closeModal();
+      if (!lt.course_id) saveTraining({ ...trainingRef(lt), course_id: c.id }, { quiet: true });
+      openTrainingSheet(lt.id);
+      return;
+    }
+  }
   const TABS = [['ov', 'home', 'עמוד ההשתלמות'], ['syl', 'graduationCap', 'סילבוס'], ['asg', 'fileText', 'מטלה ומחוון'], ['wel', 'mail', 'מייל ברוכים הבאים'], ['wa', 'messageCircle', 'תיאור לקבוצת הווצפ']];
   const body = tab === 'ov' ? courseOverviewHtml(c) : tab === 'asg' ? courseAssignmentHtml(c) : tab === 'wel' ? courseWelcomeHtml(c) : tab === 'wa' ? courseWhatsappHtml(c) : courseSyllabusHtml(c, opts);
   openModal(`
