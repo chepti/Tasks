@@ -1086,7 +1086,7 @@ function openSessionSheet(cid, n) {
   if (!s) { openCourse(cid); return; }
   const idx = all.indexOf(s), prev = all[idx - 1], next = all[idx + 1];
   const md = SMODE[s.mode];
-  const legacy = trainingsList().find(t => t.course_id == cid && t.date && t.date === s.date);
+  const legacy = legacyTrainingFor(c, s.date);
   const v = o => esc(o || '');
   const input = (id, label, icon, val, extra = '') => `<label class="cell"><span class="cell-label">${ic(icon, 12)} ${label}</span><input type="text" id="${id}" value="${v(val)}" ${extra}></label>`;
   const area = (id, label, icon, val, rows = 2, ph = '') => `<label class="cell full"><span class="cell-label">${ic(icon, 12)} ${label}</span><textarea id="${id}" rows="${rows}" placeholder="${esc(ph)}">${v(val)}</textarea></label>`;
@@ -1564,6 +1564,24 @@ function copyRich(text, msg) {
 
 /* ---- חלון ההשתלמות: שלוש לשוניות (סילבוס / מטלה ומחוון / ברוכים הבאים) ---- */
 let lastCourseOpts = {};
+/* ההדרכה המקורית (טופס ההדרכה) שהפכה להשתלמות: משויכת במפורש, או באותו תאריך ושעה של מפגש */
+function legacyTrainingFor(c, date) {
+  const ss = courseSessions(c).filter(x => x.date && (!date || x.date === date));
+  return trainingsList().find(t => t.date && (t.course_id == c.id
+    ? (!date || t.date === date)
+    : !t.course_id && ss.some(x => x.date === t.date && (!x.from || !t.time_from || x.from === t.time_from)))) || null;
+}
+const LEGACY_FIELDS = [['audience', 'מאפייני הקהל וידע קודם'], ['ideas', 'רעיונות למפגש'], ['tools', 'כלים שיילמדו'], ['message', 'מסר מרכזי מבוקש'],
+  ['structure', 'מבנה מבוקש'], ['equipment', 'ציוד נדרש'], ['notes', 'הערות'], ['pay_amount', 'תשלום'], ['contact_name', 'איש קשר'], ['contact_role', 'תפקיד'], ['place', 'מקום']];
+function legacyBlockHtml(c) {
+  const t = legacyTrainingFor(c);
+  if (!t) return '';
+  const rows = LEGACY_FIELDS.filter(([f]) => t[f]).map(([f, l]) => `<div class="cell full ss-info"><span class="cell-label">${l}</span><div class="ss-info-val">${esc(t[f])}</div></div>`).join('');
+  if (!rows) return '';
+  return `<details class="ov-legacy"><summary>${ic('presentation', 14)} מידע מטופס ההדרכה המקורית (${esc(t.topic || '')})</summary>
+    ${rows}<button type="button" class="pill-toggle small" id="ov-legacy-open">${ic('pencil', 13)} פתיחת טופס ההדרכה המלא</button></details>`;
+}
+
 /* עמוד ההשתלמות (מרכז): קישורים, מידע כללי לעריכה, וכרטיס לכל מפגש. גיליון המפגש שואב ממנו. */
 function courseOverviewHtml(c) {
   const v = o => esc(o || '');
@@ -1592,6 +1610,7 @@ function courseOverviewHtml(c) {
     </div>
     <div class="sheet-divider"><span>${ic('calendar', 14)} המפגשים (${list.length}) · לחיצה פותחת את כרטיס המפגש</span></div>
     <div class="ov-sessions">${cards || '<div class="fu-empty">אין מפגשים — אפשר להוסיף בעריכה</div>'}</div>
+    ${legacyBlockHtml(c)}
     <div class="sheet-divider"><span>${ic('graduationCap', 14)} מידע כללי על ההשתלמות</span></div>
     <p class="ss-hint">נשמר פעם אחת כאן, ומופיע אוטומטית בכרטיס של כל מפגש.</p>
     <div class="ov-fields">
@@ -1600,6 +1619,8 @@ function courseOverviewHtml(c) {
     <div class="sheet-actions"><button class="btn btn-primary" id="ov-save">שמירת המידע הכללי</button></div>`;
 }
 function bindCourseOverview(c) {
+  const lo = $('#ov-legacy-open');
+  if (lo) lo.onclick = () => { const t = legacyTrainingFor(c); if (t) { closeModal(); openTrainingSheet(t.id); } };
   $$('#modal [data-ov-sess]').forEach(b => b.onclick = () => openSessionSheet(c.id, b.dataset.ovSess));
   $('#ov-save').onclick = async () => {
     const gen = {};
