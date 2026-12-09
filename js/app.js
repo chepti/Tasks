@@ -2468,7 +2468,10 @@ function openTrainingSheet(id, prefill) {
   const renderCourseBtns = () => {
     const box = $('#ts-course-btns'); if (!box || !courseSel) return;
     const c = courseById(courseSel.value);
-    box.innerHTML = c ? courseButtons(c, { date: $('#ts-date').value }) : '';
+    const chips = c ? courseSessions(c).filter(x => sessionIsMine(x) && x.mode !== 'async').sort((a, b) => (+a.n || 0) - (+b.n || 0))
+      .map(x => `<button type="button" class="pill-toggle xs" data-chip-sess="${esc(x.n)}" title="${esc(String(x.topic || '').split(' • ')[0])}">מפגש ${esc(x.n)}${x.date ? ' · ' + shortDate(x.date) : ''}</button>`).join('') : '';
+    box.innerHTML = c ? courseButtons(c, { date: $('#ts-date').value }) + (chips ? `<div class="ts-chips">${chips}</div>` : '') : '';
+    $$('#ts-course-btns [data-chip-sess]').forEach(b => b.onclick = e => { e.preventDefault(); const cid = c.id; closeSheet(); openSessionSheet(cid, b.dataset.chipSess); });
     // המספר שייך להשתלמות עצמה (משותף לכל ההדרכות שלה), לכן נטען ממנה ונשמר אליה
     $('#ts-course-num-wrap').classList.toggle('hidden', !c);
     $('#ts-course-links').classList.toggle('hidden', !c);

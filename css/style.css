@@ -1704,3 +1704,5 @@ a.nav-item { text-decoration: none; }
 .ss-info-val { white-space: pre-wrap; font-size: .9rem; padding: 6px 10px; background: var(--bg-soft); border-radius: 12px; }
 .ov-legacy { margin: 10px 0; padding: 8px 12px; border-radius: 16px; background: var(--lilac-soft); display: flex; flex-direction: column; gap: 8px; }
 .ov-legacy > summary { cursor: pointer; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+.ts-chips { display: flex; flex-wrap: wrap; gap: 4px; width: 100%; margin-top: 4px; }
+.pill-toggle.xs { padding: 3px 10px; font-size: .72rem; }
