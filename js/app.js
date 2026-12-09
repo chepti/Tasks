@@ -1019,7 +1019,7 @@ function trainingCard(t, { finished = false } = {}) {
       <div style="flex:1;min-width:0">
         <div class="training-topic">${esc(t.topic || t.place || 'הדרכה חדשה')}</div>
         <div class="training-meta">
-          ${course ? `<span class="tag t-lilac">${ic('graduationCap', 11)}${esc(course.name)}${course.number ? ` · מס' ${esc(course.number)}` : ''}</span>` : ''}
+          ${course ? `<button type="button" class="tag t-lilac tag-btn" data-course-open="ov" data-course="${course.id}" title="לעמוד ההשתלמות">${ic('graduationCap', 11)}${esc(course.name)}${course.number ? ` · מס' ${esc(course.number)}` : ''}</button>` : ''}
           ${t.mode && TMODE_ANY[t.mode] ? `<span class="tag t-${TMODE_ANY[t.mode].color}">${ic(TMODE_ANY[t.mode].icon, 11)}${TMODE_ANY[t.mode].label}</span>` : ''}
           ${t.place ? `<span class="tag t-sky">${ic('mapPin', 11)}${esc(t.place)}</span>` : ''}
           <span class="tag ${t.date ? 't-lilac' : 't-gray'}">${ic('calendar', 11)}${trainingDateLabel(t)}</span>
@@ -1099,10 +1099,10 @@ function openSessionSheet(cid, n) {
   openModal(`
     <div class="course-head">
       <div class="course-head-main">
-        <div class="course-title">${esc(c.name)}</div>
+        <button type="button" class="course-title course-title-link" id="ss-title" title="לעמוד ההשתלמות">${esc(c.name)}</button>
         ${c.number ? `<span class="tag t-gray">מס׳ השתלמות ${esc(c.number)}</span>` : ''}
       </div>
-      <button class="corner-btn" id="ss-course" title="חלון ההשתלמות המלא (סילבוס, מטלה, ברוכים הבאים)">${ic('graduationCap', 16)}</button>
+      <button class="corner-btn" id="ss-course" title="עמוד ההשתלמות (מידע כללי, כל המפגשים, סילבוס, מטלה)">${ic('graduationCap', 16)}</button>
       <button class="corner-btn" id="ss-close" title="סגירה">${ic('x', 18)}</button>
     </div>
     <div class="ss-nav">
@@ -1133,8 +1133,12 @@ function openSessionSheet(cid, n) {
       </div>
       <div class="ss-col">
         ${divider('graduationCap', 'על ההשתלמות כולה')}
-        ${GENERAL_FIELDS.map(([f, label, icon, kind]) => kind === 'area' ? area('ss-g-' + f, label, icon, c[f], 3) : input('ss-g-' + f, label, icon, c[f], f === 'contact_phone' ? 'type="tel"' : '')).join('')}
-        <p class="ss-hint">נשמר פעם אחת בהשתלמות ומופיע בכל המפגשים שלה.</p>
+        ${(() => {
+          const filled = GENERAL_FIELDS.filter(([f]) => c[f]);
+          return (filled.length ? filled.map(([f, label, icon]) => `<div class="cell full ss-info"><span class="cell-label">${ic(icon, 12)} ${label}</span><div class="ss-info-val">${esc(c[f])}</div></div>`).join('')
+            : '<p class="ss-hint">עוד לא הוזן מידע כללי על ההשתלמות.</p>')
+            + `<button type="button" class="pill-toggle small" id="ss-course2">${ic('pencil', 13)} ${filled.length ? 'עריכה' : 'השלמה'} בעמוד ההשתלמות</button>`;
+        })()}
       </div>
     </div>
     <div class="sheet-actions">
@@ -1144,10 +1148,8 @@ function openSessionSheet(cid, n) {
   $('#modal').classList.add('modal-wide');
 
   const collect = () => {
-    const o = { sess: { topic: $('#ss-topic').value.trim(), content: $('#ss-content').value.trim(), product: $('#ss-product').value.trim(),
+    return { sess: { topic: $('#ss-topic').value.trim(), content: $('#ss-content').value.trim(), product: $('#ss-product').value.trim(),
       prep: $('#ss-prep').value.trim(), slides_url: $('#ss-slides_url').value.trim(), status }, gen: {} };
-    GENERAL_FIELDS.forEach(([f]) => { o.gen[f] = $('#ss-g-' + f).value.trim(); });
-    return o;
   };
   SESSION_EDIT = { base: JSON.stringify(collect()), armed: false };
   const dirty = () => !!SESSION_EDIT && JSON.stringify(collect()) !== SESSION_EDIT.base;
@@ -1161,7 +1163,9 @@ function openSessionSheet(cid, n) {
   };
   $('#ss-close').onclick = guard(closeModal);
   $('#ss-cancel').onclick = guard(closeModal);
-  $('#ss-course').onclick = guard(() => openCourse(cid, 'syl', { focusDate: s.date }));
+  $('#ss-course').onclick = guard(() => openCourse(cid, 'ov'));
+  $('#ss-course2').onclick = guard(() => openCourse(cid, 'ov'));
+  $('#ss-title').onclick = guard(() => openCourse(cid, 'ov'));
   $('#modal-backdrop').onclick = e => { if (e.target === $('#modal-backdrop')) guard(closeModal)(); };
   if (prev) $('#ss-prev').onclick = guard(() => openSessionSheet(cid, prev.n));
   if (next) $('#ss-next').onclick = guard(() => openSessionSheet(cid, next.n));
@@ -1175,7 +1179,7 @@ function openSessionSheet(cid, n) {
   $('#ss-save').onclick = async () => {
     const d = collect(), fresh = courseById(cid) || c;
     const sessions = courseSessions(fresh).map(x => x.n == n ? { ...x, ...d.sess } : x);
-    const saved = await saveCourse({ id: cid, sessions, ...d.gen });
+    const saved = await saveCourse({ id: cid, sessions });
     if (!saved) return;
     SESSION_EDIT = null; render(); toast('נשמר');
     openSessionSheet(cid, n);
@@ -1253,7 +1257,7 @@ function renderTrainings() {
     </div>
     ${courseOf(next) ? `
     <div class="training-hero-actions hero-course">
-      <span class="hero-course-name">${ic('graduationCap', 14)} ${esc(courseOf(next).name)}</span>
+      <button type="button" class="hero-course-name tag-btn" data-course-open="ov" data-course="${courseOf(next).id}" title="לעמוד ההשתלמות">${ic('graduationCap', 14)} ${esc(courseOf(next).name)}</button>
       ${courseButtons(courseOf(next), { cls: 'btn btn-ghost hero-btn', date: next.date })}
     </div>` : ''}
   </div>` : '';
@@ -1558,12 +1562,56 @@ function copyRich(text, msg) {
 
 /* ---- חלון ההשתלמות: שלוש לשוניות (סילבוס / מטלה ומחוון / ברוכים הבאים) ---- */
 let lastCourseOpts = {};
-function openCourse(id, tab = 'syl', opts = {}) {
+/* עמוד ההשתלמות (מרכז): קישורים, מידע כללי לעריכה, וכרטיס לכל מפגש. גיליון המפגש שואב ממנו. */
+function courseOverviewHtml(c) {
+  const v = o => esc(o || '');
+  const list = courseSessions(c).slice().sort((a, b) => (+a.n || 0) - (+b.n || 0));
+  const next = courseNextMine(c);
+  const link = (u, icon, label) => u ? `<a class="pill-toggle small" href="${esc(u)}" target="_blank" rel="noopener">${ic(icon, 13)} ${label}</a>` : '';
+  const input = (f, label, icon, val, extra = '') => `<label class="cell"><span class="cell-label">${ic(icon, 12)} ${label}</span><input type="text" id="ov-g-${f}" value="${v(val)}" ${extra}></label>`;
+  const area = (f, label, icon, val) => `<label class="cell full"><span class="cell-label">${ic(icon, 12)} ${label}</span><textarea id="ov-g-${f}" rows="3">${v(val)}</textarea></label>`;
+  const cards = list.map(s => {
+    const md = SMODE[s.mode], stt = SSTATUS[s.status || ''] || SSTATUS[''];
+    const past = s.date && s.date < todayStr();
+    return `<button type="button" class="ov-sess ${past ? 'past' : ''} ${next && next.n == s.n ? 'is-next' : ''} ${sessionIsMine(s) ? '' : 'not-mine'}" data-ov-sess="${esc(s.n)}">
+      <span class="ov-sess-n">${esc(s.n)}</span>
+      <span class="ov-sess-main">
+        <span class="ov-sess-topic">${esc(String(s.topic || 'מפגש ' + s.n).split(' • ')[0])}</span>
+        <span class="ov-sess-meta">${esc(sessionWhen(s))}${md ? ` · ${esc(md.label)}` : ''}</span>
+      </span>
+      ${sessionIsMine(s) ? `<span class="tag t-${stt.color}">${stt.label}</span>` : `<span class="tag t-rose">${esc(s.facilitator || 'לא שלי')}</span>`}
+    </button>`;
+  }).join('');
+  return `
+    <div class="ss-links">
+      ${link(c.classroom_url, 'graduationCap', 'קלאסרום')}${link(c.meet_url, 'monitor', 'קישור למפגש')}
+      ${link(c.syllabus_url, 'fileText', 'סילבוס')}${link(c.assignment_url, 'listTodo', 'מטלת סיכום')}
+      ${link(c.group_url, 'users', 'חומר פתוח')}${link(c.whatsapp_url, 'messageCircle', 'וואטסאפ')}
+    </div>
+    <div class="sheet-divider"><span>${ic('calendar', 14)} המפגשים (${list.length}) · לחיצה פותחת את כרטיס המפגש</span></div>
+    <div class="ov-sessions">${cards || '<div class="fu-empty">אין מפגשים — אפשר להוסיף בעריכה</div>'}</div>
+    <div class="sheet-divider"><span>${ic('graduationCap', 14)} מידע כללי על ההשתלמות</span></div>
+    <p class="ss-hint">נשמר פעם אחת כאן, ומופיע אוטומטית בכרטיס של כל מפגש.</p>
+    <div class="ov-fields">
+      ${GENERAL_FIELDS.map(([f, label, icon, kind]) => kind === 'area' ? area(f, label, icon, c[f]) : input(f, label, icon, c[f], f === 'contact_phone' ? 'type="tel"' : '')).join('')}
+    </div>
+    <div class="sheet-actions"><button class="btn btn-primary" id="ov-save">שמירת המידע הכללי</button></div>`;
+}
+function bindCourseOverview(c) {
+  $$('#modal [data-ov-sess]').forEach(b => b.onclick = () => openSessionSheet(c.id, b.dataset.ovSess));
+  $('#ov-save').onclick = async () => {
+    const gen = {};
+    GENERAL_FIELDS.forEach(([f]) => { gen[f] = $('#ov-g-' + f).value.trim(); });
+    if (await saveCourse({ id: c.id, ...gen })) { render(); toast('נשמר'); openCourse(c.id, 'ov'); }
+  };
+}
+
+function openCourse(id, tab = 'ov', opts = {}) {
   lastCourseOpts = opts;
   const c = courseById(id);
   if (!c) { toast('ההשתלמות לא נמצאה'); return; }
-  const TABS = [['syl', 'graduationCap', 'סילבוס'], ['asg', 'fileText', 'מטלה ומחוון'], ['wel', 'mail', 'מייל ברוכים הבאים'], ['wa', 'messageCircle', 'תיאור לקבוצת הווצפ']];
-  const body = tab === 'asg' ? courseAssignmentHtml(c) : tab === 'wel' ? courseWelcomeHtml(c) : tab === 'wa' ? courseWhatsappHtml(c) : courseSyllabusHtml(c, opts);
+  const TABS = [['ov', 'home', 'עמוד ההשתלמות'], ['syl', 'graduationCap', 'סילבוס'], ['asg', 'fileText', 'מטלה ומחוון'], ['wel', 'mail', 'מייל ברוכים הבאים'], ['wa', 'messageCircle', 'תיאור לקבוצת הווצפ']];
+  const body = tab === 'ov' ? courseOverviewHtml(c) : tab === 'asg' ? courseAssignmentHtml(c) : tab === 'wel' ? courseWelcomeHtml(c) : tab === 'wa' ? courseWhatsappHtml(c) : courseSyllabusHtml(c, opts);
   openModal(`
     <div class="course-head">
       <div class="course-head-main">
@@ -1582,7 +1630,8 @@ function openCourse(id, tab = 'syl', opts = {}) {
   $('#cm-edit').onclick = () => openCourseEditor(id);
   $('#modal-backdrop').onclick = e => { if (e.target === $('#modal-backdrop')) closeModal(); };
   $$('#modal [data-cm-tab]').forEach(b => b.onclick = () => openCourse(id, b.dataset.cmTab, opts));
-  if (tab === 'asg') bindCourseAssignment(c);
+  if (tab === 'ov') bindCourseOverview(c);
+  else if (tab === 'asg') bindCourseAssignment(c);
   else if (tab === 'wel') bindCourseWelcome(c);
   else if (tab === 'wa') bindCourseWhatsapp(c);
   else bindCourseSyllabus(c);
@@ -2135,7 +2184,7 @@ function openCourseEditor(id) {
 
 /* שלושת כפתורי ההשתלמות — מופיעים בכרטיס ובגיליון ההדרכה כשיש שיוך */
 function courseButtons(c, { cls = 'pill-toggle small', date = '' } = {}) {
-  return [['syl', 'graduationCap', 'סילבוס'], ['asg', 'fileText', 'מטלה ומחוון'], ['wel', 'mail', 'ברוכים הבאים'], ['wa', 'messageCircle', 'תיאור לווצפ']]
+  return [['ov', 'home', 'עמוד ההשתלמות'], ['syl', 'graduationCap', 'סילבוס'], ['asg', 'fileText', 'מטלה ומחוון'], ['wel', 'mail', 'ברוכים הבאים'], ['wa', 'messageCircle', 'תיאור לווצפ']]
     .map(([k, i, l]) => `<button type="button" class="${cls}" data-course-open="${k}" data-course="${c.id}" data-cdate="${esc(date)}" title="${esc(c.name)}">${ic(i, 13)} ${l}</button>`).join('');
 }
 
@@ -3311,7 +3360,7 @@ function bindMain() {
     if (String(el.dataset.tedit).startsWith('course-')) { openCourseSession(+String(el.dataset.tedit).slice(7)); return; }
     openTrainingSheet(el.dataset.tedit);
   });
-  $$('[data-open-course]').forEach(b => b.onclick = () => openCourseSession(+b.dataset.openCourse));
+  $$('[data-open-course]').forEach(b => b.onclick = () => openCourse(+b.dataset.openCourse, 'ov'));
   $$('[data-course-open]').forEach(b => b.onclick = e => {
     e.stopPropagation();
     openCourse(+b.dataset.course, b.dataset.courseOpen, { focusDate: b.dataset.cdate || '' });
