@@ -1527,6 +1527,7 @@ function welcomeMissing(c) {
   return m;
 }
 
+const COURSE_SITE = 'https://tikshuv.chepti.com/aia';
 function buildWelcome(c) {
   const first = courseSessions(c).filter(s => s.date).sort((a, b) => a.date.localeCompare(b.date))[0];
   const when = first
@@ -1536,6 +1537,7 @@ function buildWelcome(c) {
   if (c.meet_url) items.push(`קישור למפגשים: ${c.meet_url}`);
   // ניסוח לכל הנמענים (לא רק נשים): בלי "אתן", "עמיתות", "אחת לשניה"
   if (c.classroom_url) items.push(`מרחב מלווה למידה – קלאסרום – בו יהיו ההקלטות, ההודעות והמצגות. לחצו כדי להצטרף, ושימו לב להתחבר עם המייל האישי שלכם ולא עם חשבון של מישהו אחר: ${c.classroom_url}`);
+  items.push(`אתר הקורס, עם כל היחידות והחומרים ללמידה: ${COURSE_SITE}`);
   items.push('התחברו לאתר השיתוף "חומר פתוח" https://openstuff.co.il/ בעזרת חשבון הגוגל שלכם. כאן תגישו את התוצרים ותגיבו לתוצרים של המשתתפים האחרים.'
     + (c.group_url ? ` הצטרפו לקבוצה שלנו בפנים, כדי לראות את התוצרים של כולם ולהגיב להם: ${c.group_url}` : ''));
   if (c.whatsapp_url) items.push(`קבוצת הוואטסאפ של ההשתלמות, לעדכונים ושאלות: ${c.whatsapp_url}`);
@@ -1930,6 +1932,7 @@ function buildWhatsappDesc(c) {
   L.push('');
   if (c.meet_url) L.push(`קישור למפגשים: ${c.meet_url}`);
   if (c.classroom_url) L.push(`קלאסרום (הקלטות, הודעות ומצגות): ${c.classroom_url}`);
+  L.push(`אתר הקורס (יחידות וחומרי לימוד): ${COURSE_SITE}`);
   if (c.group_url) L.push(`חומר פתוח, להגשת תוצרים ולהקלטות: ${c.group_url}`);
   if (c.syllabus_url) L.push(`סילבוס ולוח מפגשים: ${c.syllabus_url}`);
   return L.join('\n').replace(/\n{3,}/g, '\n\n').trim();
