@@ -48,6 +48,8 @@ function ic(name, size = 20) {
     cloudSun: '<path d="M12 2v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="M20 12h2"/><path d="m19.07 4.93-1.41 1.41"/><path d="M15.947 12.65a4 4 0 0 0-5.925-4.128"/><path d="M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6Z"/>',
     heart: '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>',
     pencil: '<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/>',
+    checkCircle: '<path d="M21.801 10A10 10 0 1 1 17 3.335"/><path d="m9 11 3 3L22 4"/>',
+    eye: '<path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/>',
     smile: '<circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" x2="9.01" y1="9" y2="9"/><line x1="15" x2="15.01" y1="9" y2="9"/>',
     coffee: '<path d="M10 2v2"/><path d="M14 2v2"/><path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1"/><path d="M6 2v2"/>',
     presentation: '<path d="M2 3h20"/><path d="M21 3v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3"/><path d="m7 21 5-5 5 5"/>',
@@ -1522,6 +1524,7 @@ function welcomeMissing(c) {
   if (!c.classroom_url) m.push('קלאסרום');
   if (!c.group_url) m.push('קבוצה בחומר פתוח');
   if (!c.whatsapp_url) m.push('קבוצת וואטסאפ');
+  if (!c.status_url) m.push('קישור לסטטוס');
   if (!c.syllabus_url) m.push('קישור לסילבוס');
   if (!c.assignment_url) m.push('קישור למטלת סיכום');
   return m;
@@ -1540,6 +1543,7 @@ function buildWelcome(c) {
   items.push(`אתר הקורס, עם כל היחידות והחומרים ללמידה: ${COURSE_SITE}`);
   items.push('התחברו לאתר השיתוף "חומר פתוח" https://openstuff.co.il/ בעזרת חשבון הגוגל שלכם. כאן תגישו את התוצרים ותגיבו לתוצרים של המשתתפים האחרים.'
     + (c.group_url ? ` הצטרפו לקבוצה שלנו בפנים, כדי לראות את התוצרים של כולם ולהגיב להם: ${c.group_url}` : ''));
+  if (c.status_url) items.push(`סטטוס אישי: לבדוק בכל רגע נוכחות במפגשים, מטלות שהוגשו, התקדמות בלמידה באתר, סילבוס ודרישות. בוחרים את השם ושני אימוג׳ים (כמו קוד אישי קטן): ${c.status_url}`);
   if (c.whatsapp_url) items.push(`קבוצת הוואטסאפ של ההשתלמות, לעדכונים ושאלות: ${c.whatsapp_url}`);
   if (c.syllabus_url) items.push(`הסילבוס של ההשתלמות, עם לוח המפגשים: ${c.syllabus_url}`);
   if (c.assignment_url) items.push(`מטלת הסיכום והמחוון של ההשתלמות (כדאי להכיר אותם כבר מההתחלה): ${c.assignment_url}`);
@@ -1886,7 +1890,7 @@ function bindCourseAssignment(c) {
 const WELCOME_FIELDS = [
   ['number', "מס' השתלמות", ''], ['meet_url', 'קישור למפגשים', 'ltr'], ['classroom_url', 'קלאסרום', 'ltr'],
   ['group_url', 'קבוצה בחומר פתוח', 'ltr'], ['whatsapp_url', 'קבוצת וואטסאפ', 'ltr'], ['syllabus_url', 'קישור לסילבוס', 'ltr'],
-  ['assignment_url', 'קישור למטלת סיכום', 'ltr'],
+  ['assignment_url', 'קישור למטלת סיכום', 'ltr'], ['status_url', 'קישור לסטטוס (נוכחות ומטלות)', 'ltr'],
 ];
 function courseWelcomeHtml(c) {
   const saved = COURSE_UI.welcome[c.id];
@@ -1965,6 +1969,7 @@ function buildWhatsappDesc(c) {
   if (c.classroom_url) L.push(`קלאסרום (הקלטות, הודעות ומצגות): ${c.classroom_url}`);
   L.push(`אתר הקורס (יחידות וחומרי לימוד): ${COURSE_SITE}`);
   if (c.group_url) L.push(`חומר פתוח, להגשת תוצרים ולהקלטות: ${c.group_url}`);
+  if (c.status_url) L.push(`סטטוס אישי (נוכחות ומטלות): ${c.status_url}`);
   if (c.syllabus_url) L.push(`סילבוס ולוח מפגשים: ${c.syllabus_url}`);
   return L.join('\n').replace(/\n{3,}/g, '\n\n').trim();
 }
@@ -2052,6 +2057,8 @@ function openCourseEditor(id) {
         ${cell('classroom_url', 'קלאסרום', 'graduationCap', '', true)}
         ${cell('group_url', 'קבוצה בחומר פתוח', 'users', '', true)}
         ${cell('whatsapp_url', 'קבוצת וואטסאפ', 'messageCircle', '', true)}
+        ${cell('status_url', 'קישור לסטטוס (למשתלמים)', 'checkCircle', '', true)}
+        ${cell('status_view_url', 'קישור צפייה בניהול הסטטוס (למוביל/ת ההשתלמות)', 'eye', '', true)}
       </div>
       ${divider('smile', 'מידע כללי על ההשתלמות')}
       ${area('audience', 'מאפייני הקהל וידע קודם', 'smile', '', 2)}
@@ -2132,7 +2139,7 @@ function openCourseEditor(id) {
     const last = $('#ce-sess [data-si]:last-child [data-f="topic"]'); if (last) last.focus();
   };
 
-  const TXT = ['name', 'number', 'summary', 'syllabus_url', 'meet_url', 'classroom_url', 'group_url', 'whatsapp_url', 'assignment_url', 'assignment', 'rubric', 'notes',
+  const TXT = ['name', 'number', 'summary', 'syllabus_url', 'meet_url', 'classroom_url', 'group_url', 'whatsapp_url', 'status_url', 'status_view_url', 'assignment_url', 'assignment', 'rubric', 'notes',
     'audience', 'equipment', 'people_count', 'place', 'contact_name', 'contact_role', 'contact_phone', 'contact_email'];
   const collect = () => {
     const o = {};

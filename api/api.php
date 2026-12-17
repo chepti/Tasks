@@ -46,7 +46,7 @@ const TRAINING_FIELDS = ['client_id','topic','place','mode','date','time_from','
 // השתלמות (פתרון למידה) — ישות משותפת שהדרכות מצביעות עליה דרך course_id.
 // sessions ו-rubric נשמרים כ-JSON; ראו course_fields ב-help.
 const COURSE_FIELDS = ['client_id','name','number','summary','sessions','assignment','rubric',
-    'syllabus_url','assignment_url','meet_url','classroom_url','group_url','whatsapp_url','welcome','notes','status',
+    'syllabus_url','assignment_url','meet_url','classroom_url','group_url','whatsapp_url','status_url','status_view_url','welcome','notes','status',
     'audience','equipment','people_count','place','contact_name','contact_role','contact_phone','contact_email'];
 const COURSE_JSON_FIELDS = ['sessions','rubric'];
 // הגדרות כלליות שמותר לכתוב דרך setting_set (לא סודות — אלה נשארים ב-config.php)
@@ -396,6 +396,7 @@ $db->exec("CREATE TABLE IF NOT EXISTS courses (
 )");
 // קישור קבוצת הוואטסאפ המלווה (נוסף אחרי היצירה הראשונית של הטבלה)
 try { $db->exec("ALTER TABLE courses ADD COLUMN whatsapp_url TEXT DEFAULT ''"); } catch (Throwable $e) { /* exists */ }
+foreach (['status_url', 'status_view_url'] as $col) { try { $db->exec("ALTER TABLE courses ADD COLUMN $col TEXT DEFAULT ''"); } catch (Throwable $e) { /* exists */ } }
 // קישור למסמך מטלת הסיכום והמחוון (בדרייב) — נכנס למייל ברוכים הבאים
 try { $db->exec("ALTER TABLE courses ADD COLUMN assignment_url TEXT DEFAULT ''"); } catch (Throwable $e) { /* exists */ }
 // מידע כללי על ההשתלמות כולה (במקום לשכפל אותו בכל הדרכה/מפגש)
